@@ -1,0 +1,10 @@
+
+streamlit
+openai
+python-dotenv
+chromadb
+openpyxl
+xlrd
+python-docx
+pypdf
+fastmcp>=2.0,<3.0
