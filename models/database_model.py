@@ -160,3 +160,26 @@ def get_document_count():
     conn.close()
 
     return count
+
+
+
+# Delete document
+
+def delete_document(document_id):
+
+    conn = get_connection()
+
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        DELETE FROM documents
+        WHERE document_id = ?
+    """, (document_id,))
+
+    deleted = cursor.rowcount
+
+    conn.commit()
+
+    conn.close()
+
+    return deleted > 0

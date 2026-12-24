@@ -2,7 +2,8 @@
 import streamlit as st
 
 from controllers.document_controller import (
-    process_document
+    process_document,
+    delete_uploaded_document
 )
 
 from controllers.chat_controller import (
@@ -29,6 +30,16 @@ def render_app():
         "Upload documents and ask questions "
         "using OpenAI + RAG + MCP"
     )
+
+    # Initialize Chat History
+
+    if "messages" not in st.session_state:
+
+        st.session_state.messages = []
+
+    if "confirm_delete_id" not in st.session_state:
+
+        st.session_state.confirm_delete_id = None
 
     # Sidebar
 
@@ -90,6 +101,8 @@ def render_app():
                             result["message"]
                         )
 
+                st.rerun()
+
             else:
 
                 st.warning(
@@ -105,22 +118,39 @@ def render_app():
             get_document_count()
         )
 
-    # Main section
+    # Main Tabs
 
     tab1, tab2 = st.tabs([
         "AI Chat",
         "Uploaded Documents"
     ])
 
-    # Chat tab
+    # =================================
+    # AI CHAT TAB
+    # =================================
 
     with tab1:
 
-        st.subheader("Ask Your Documents")
+        col1, col2 = st.columns([4, 1])
 
-        if "messages" not in st.session_state:
+        with col1:
 
-            st.session_state.messages = []
+            st.subheader("Ask Your Documents")
+
+        with col2:
+
+            if st.button(
+                "➕ New Chat",
+                use_container_width=True
+            ):
+
+                st.session_state.messages = []
+
+                st.rerun()
+
+        st.divider()
+
+        # Display Chat History
 
         for message in st.session_state.messages:
 
@@ -137,11 +167,15 @@ def render_app():
                         + ", ".join(message["sources"])
                     )
 
+        # User Question
+
         question = st.chat_input(
             "Ask anything about your documents..."
         )
 
         if question:
+
+            # User Message
 
             st.session_state.messages.append({
 
@@ -154,6 +188,8 @@ def render_app():
             with st.chat_message("user"):
 
                 st.markdown(question)
+
+            # AI Response
 
             with st.chat_message("assistant"):
 
@@ -174,6 +210,8 @@ def render_app():
                         + ", ".join(sources)
                     )
 
+            # Save AI Message
+
             st.session_state.messages.append({
 
                 "role": "assistant",
@@ -184,7 +222,9 @@ def render_app():
 
             })
 
-    # Document tab
+    # =================================
+    # UPLOADED DOCUMENTS TAB
+    # =================================
 
     with tab2:
 
@@ -196,23 +236,94 @@ def render_app():
 
             for document in documents:
 
-                with st.expander(document[1]):
+                document_id = document[0]
+
+                file_name = document[1]
+
+                file_type = document[2]
+
+                upload_date = document[3]
+
+                with st.expander(file_name):
 
                     st.write(
                         "Document ID:",
-                        document[0]
+                        document_id
                     )
 
                     st.write(
                         "File Type:",
-                        document[2]
+                        file_type
                     )
 
                     st.write(
                         "Upload Date:",
-                        document[3]
+                        upload_date
                     )
+
+                    # Delete Button
+
+                    if st.session_state.confirm_delete_id == document_id:
+
+                        st.warning(
+                            f"Are you sure you want to delete {file_name}?"
+                        )
+
+                        col1, col2 = st.columns(2)
+
+                        with col1:
+
+                            if st.button(
+                                "Yes, Delete",
+                                key=f"confirm_{document_id}"
+                            ):
+
+                                result = delete_uploaded_document(
+                                    document_id,
+                                    file_name
+                                )
+
+                                if result["success"]:
+
+                                    st.success(
+                                        result["message"]
+                                    )
+
+                                    st.session_state.confirm_delete_id = None
+
+                                    st.rerun()
+
+                                else:
+
+                                    st.error(
+                                        result["message"]
+                                    )
+
+                        with col2:
+
+                            if st.button(
+                                "Cancel",
+                                key=f"cancel_{document_id}"
+                            ):
+
+                                st.session_state.confirm_delete_id = None
+
+                                st.rerun()
+
+                    else:
+
+                        if st.button(
+                            "🗑️ Delete Document",
+                            key=f"delete_{document_id}",
+                            type="secondary"
+                        ):
+
+                            st.session_state.confirm_delete_id = document_id
+
+                            st.rerun()
 
         else:
 
-            st.info("No documents uploaded yet.")
+            st.info(
+                "No documents uploaded yet."
+            )

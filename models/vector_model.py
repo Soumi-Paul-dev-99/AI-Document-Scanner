@@ -148,3 +148,15 @@ def search_vectors(question, top_k=4):
         })
 
     return output
+
+
+
+# Delete vectors
+
+def delete_vectors(file_name):
+
+    collection.delete(
+        where={"source": file_name}
+    )
+
+    return True

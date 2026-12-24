@@ -1,4 +1,8 @@
 
+from models.database_model import delete_document
+from models.vector_model import delete_vectors
+import os
+
 from models.document_model import extract_document
 
 from models.database_model import (
@@ -86,4 +90,47 @@ def process_document(file_name, file_bytes):
 
             "message": str(e)
 
+        }
+
+
+
+# Delete Uploaded Document
+
+def delete_uploaded_document(document_id, file_name):
+
+    try:
+
+        # Step 1: Delete vectors from ChromaDB
+
+        delete_vectors(file_name)
+
+        # Step 2: Delete document from SQLite
+
+        deleted = delete_document(document_id)
+
+        if not deleted:
+
+            return {
+                "success": False,
+                "message": "Document not found"
+            }
+
+        # Step 3: Delete original file
+
+        file_path = UPLOAD_DIR / file_name
+
+        if file_path.exists():
+
+            os.remove(file_path)
+
+        return {
+            "success": True,
+            "message": "Document deleted successfully"
+        }
+
+    except Exception as e:
+
+        return {
+            "success": False,
+            "message": str(e)
         }
